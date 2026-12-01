@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>审批数据 · Meta</title>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="assets/logo-shouqianba-yellow.png" width="80" height="24" alt="收钱吧"></div>
+    <div class="top-nav">
+      <span>首页</span><span>电子发票</span><span>电子小票</span><span>支付业务</span>
+      <span>礼品卡</span><span>门店收银</span><span>订金</span><strong>管理功能</strong>
+    </div>
+    <div class="top-account">
+      <div class="global-icons" aria-hidden="true">
+        <img src="assets/export-record.svg" alt=""><img src="assets/approval-record.svg" alt=""><img src="assets/notification.svg" alt="">
+      </div>
+      <div class="account-name"><strong>澄禾零售</strong><span>admin</span></div>
+      <img class="account-arrow" src="assets/account-chevron.svg" alt="">
+      <img class="language-icon" src="assets/translation.svg" alt="">
+    </div>
+  </header>
+
+  <aside class="sidebar" aria-label="管理功能">
+    <div class="menu-item">用户管理 <span class="chevron"></span></div>
+    <div class="menu-item">角色管理 <span class="chevron"></span></div>
+    <div class="menu-item">组织管理 <span class="chevron"></span></div>
+    <div class="menu-item selected" aria-current="page">审批管理</div>
+  </aside>
+
+  <main class="workspace">
+    <section class="approval-data" aria-labelledby="page-title">
+      <div class="page-tabs"><span>审批管理</span><h1 id="page-title">审批数据</h1></div>
+      <form id="query-form" class="query-form">
+        <details class="query-select" data-filter="type">
+          <summary><span>审批类型</span><span class="chevron" aria-hidden="true"></span></summary>
+          <input type="hidden" name="type">
+          <div class="select-options">
+            <button type="button" data-choice="">全部类型</button>
+            <button type="button" data-choice="merge">专票合并申请</button>
+            <button type="button" data-choice="single">专票申请</button>
+            <button type="button" data-choice="refund">退款申请</button>
+          </div>
+        </details>
+        <details class="query-select" data-filter="status">
+          <summary><span>审批状态</span><span class="chevron" aria-hidden="true"></span></summary>
+          <input type="hidden" name="status">
+          <div class="select-options">
+            <button type="button" data-choice="">全部状态</button>
+            <button type="button" data-choice="pending">处理中</button>
+            <button type="button" data-choice="passed">审批通过</button>
+            <button type="button" data-choice="rejected">已驳回</button>
+          </div>
+        </details>
+        <input class="query-input" name="number" aria-label="审批编号" placeholder="审批编号">
+        <input class="query-input" name="applicant" aria-label="发起人名称或账号" placeholder="发起人名称/账号">
+        <input class="query-input" name="reviewer" aria-label="当前审批人名称或账号" placeholder="当前审批人名称/账号">
+        <label class="query-date"><span>提交日期</span><input type="date" name="submitted" aria-label="提交日期"></label>
+        <label class="query-date"><span>完成日期</span><input type="date" name="finished" aria-label="完成日期"></label>
+        <div class="query-actions">
+          <button type="reset" class="reset-button">清空条件</button>
+          <button type="submit" class="primary-button">搜索</button>
+        </div>
+      </form>
+
+      <div class="data-content">
+        <div class="table-actions"><button type="button" class="primary-button" id="export-data">导出</button></div>
+        <div class="table-scroll">
+          <table class="approval-table">
+            <thead><tr>
+              <th scope="col">审批编号</th><th scope="col">审批类型</th><th scope="col">摘要</th>
+              <th scope="col">发起人</th><th scope="col">发起时间</th><th scope="col">当前审批人</th>
+              <th scope="col">完成时间</th><th scope="col">状态</th><th scope="col">操作</th>
+            </tr></thead>
+            <tbody id="approval-rows"></tbody>
+          </table>
+        </div>
+        <div class="table-bottom" id="result-count" role="status"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="drawer-workspace" class="drawer-workspace" aria-labelledby="approval-title">
+    <div class="drawer-track">
+      <section id="approval-panel" class="drawer-panel primary-panel" aria-labelledby="approval-title">
+        <header class="drawer-header">
+          <h2 id="approval-title">审批详情</h2>
+          <button type="button" class="icon-button close-icon" data-action="close-approval" aria-label="关闭审批详情" autofocus></button>
+        </header>
+        <div class="drawer-body" id="approval-body"></div>
+      </section>
+      <section id="related-panel" class="drawer-panel related-panel" aria-labelledby="related-title" inert>
+        <header class="drawer-header">
+          <h2 id="related-title">关联订单</h2>
+          <button type="button" class="icon-button close-icon" data-action="close-related" aria-label="关闭关联订单"></button>
+        </header>
+        <div class="drawer-body" id="related-body"></div>
+      </section>
+      <section id="order-panel" class="drawer-panel order-panel" aria-labelledby="order-title" inert>
+        <header class="drawer-header">
+          <h2 id="order-title">订单详情</h2>
+          <button type="button" class="icon-button close-icon" data-action="close-order" aria-label="关闭订单详情"></button>
+        </header>
+        <div class="drawer-body" id="order-body"></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="attachment-preview" class="attachment-preview" aria-labelledby="attachment-title">
+    <header class="drawer-header">
+      <h2 id="attachment-title">补充图片</h2>
+      <form method="dialog"><button type="submit" class="icon-button close-icon" aria-label="关闭图片预览" autofocus></button></form>
+    </header>
+    <div class="attachment-stage">
+      <img id="attachment-image" alt="">
+    </div>
+    <div class="attachment-navigation" id="attachment-navigation">
+      <button type="button" class="icon-button back-icon" data-direction="-1" aria-label="上一张"></button>
+      <span id="attachment-position" role="status"></span>
+      <button type="button" class="icon-button back-icon next-icon" data-direction="1" aria-label="下一张"></button>
+    </div>
+  </dialog>
+</body>
+</html>
