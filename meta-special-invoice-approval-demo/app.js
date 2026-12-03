@@ -231,7 +231,7 @@ function orderDetail(order) {
   const paymentInfo=order.payments.map(([channel,amount])=>field(channel,money(amount)));
   if(order.refund)paymentInfo.push(field('已退款',money(-order.refund)));
   return card('订单信息',fields(info),'order-card order-detail-card')+
-    card('商品信息',productInfo)+card('支付方式',fields(paymentInfo),'order-card order-detail-card');
+    card('商品信息',productInfo)+card('交易方式',fields(paymentInfo),'order-card order-detail-card');
 }
 
 function showOrder(order,trigger) {
