@@ -1,6 +1,6 @@
 'use strict';
 
-const types = {merge:'专票合并申请', single:'专票申请', refund:'退款申请'};
+const types = {special:'专票申请', refund:'退款申请'};
 const statuses = {pending:'处理中', passed:'审批通过，办理成功', rejected:'已驳回'};
 const store = {name:'港汇广场店', code:'SH001'};
 const orderSamples = [
@@ -19,7 +19,7 @@ const orderSamples = [
 ];
 const buyer = {name:'上海启程商贸有限公司', taxId:'91310104MA1FR8C3XH'};
 const records = [
-  {id:'9818261202000001356',type:'merge',status:'pending',orders:[orderSamples[0],orderSamples[1]],
+  {id:'9818261202000001356',type:'special',status:'pending',orders:[orderSamples[0],orderSamples[1]],
     applicant:'李晓',org:store.name,started:'2026-12-02 10:18:36',reviewer:'陈敏',reviewOrg:'澄禾零售',
     buyer:{...buyer,bank:'招商银行上海分行',account:'6225 **** **** 0132',address:'上海市徐汇区虹桥路 1 号'},
     reason:'客户对公采购，申请将两笔订单合并开具专票。',remark:'企业采购报销',
@@ -27,13 +27,13 @@ const records = [
       {src:'assets/transfer-sample-1.png',title:'转账凭证 1'},
       {src:'assets/transfer-sample-2.png',title:'转账凭证 2'},
     ]},
-  {id:'9818261202000001322',type:'merge',status:'passed',orders:[orderSamples[2]],
+  {id:'9818261202000001322',type:'special',status:'passed',orders:[orderSamples[2]],
     applicant:'李晓',org:store.name,started:'2026-12-02 09:36:18',handledBy:'陈敏',reviewOrg:'澄禾零售',finished:'2026-12-02 09:54:08',
     buyer,reason:'客户对公采购，申请开具专票。'},
-  {id:'981710178105450496',type:'single',status:'passed',orders:[orderSamples[3]],
+  {id:'981710178105450496',type:'special',status:'passed',orders:[orderSamples[3]],
     applicant:'周悦',org:store.name,started:'2026-11-30 16:05:45',handledBy:'陈敏',reviewOrg:'澄禾零售',finished:'2026-11-30 16:16:00',
-    buyer,content:'商品明细',reason:'企业采购开具专票。'},
-  {id:'9818261130000001168',type:'merge',status:'rejected',orders:[orderSamples[3],orderSamples[4]],
+    buyer,reason:'企业采购开具专票。'},
+  {id:'9818261130000001168',type:'special',status:'rejected',orders:[orderSamples[3],orderSamples[4]],
     applicant:'周悦',org:store.name,started:'2026-11-30 15:11:04',handledBy:'陈敏',reviewOrg:'澄禾零售',finished:'2026-11-30 15:32:42',
     buyer,reason:'客户申请合并开具专票。',opinion:'请补充对公转账凭证。'},
   {id:'9818261130000001118',type:'refund',status:'passed',orders:[orderSamples[4]],
@@ -83,7 +83,6 @@ let imageIndex = 0;
 
 function summary(record) {
   if(record.type==='refund')return ['退款方式　'+record.payment,'退款金额　'+money(-record.refund),'退款原因　'+record.reason];
-  if(record.type==='single')return ['开票金额　'+money(total(record,'available')),'开票内容　'+record.content,'申请原因　'+record.reason];
   return ['订单笔数　'+record.orders.length+' 笔','订单合计金额　'+money(total(record,'amount')),'申请原因　'+record.reason];
 }
 
@@ -146,7 +145,6 @@ function approvalInfo(record) {
   for(const [label,key] of optional){
     if(record.buyer[key])info.push(field(label,record.buyer[key]));
   }
-  if(record.type==='single')info.push(field('开票内容',record.content),field('开票金额',money(total(record,'available'))));
   if(record.remark)info.push(field('发票备注',record.remark));
   info.push(field('申请原因',record.reason));
   if(record.attachments?.length){
@@ -179,7 +177,7 @@ function timeline(record) {
 
 function openApproval(record) {
   activeRecord=record;
-  const orders=record.type==='merge'?[
+  const orders=record.type==='special'?[
     ['订单笔数',link(record.orders.length+' 笔','orders','','orders-count')],
     field('订单合计金额',money(total(record,'amount'))),
     field('预计开票金额',money(total(record,'available'))),
@@ -287,6 +285,13 @@ function exportRecords() {
   const columns=[['审批编号',record=>record.id],['审批类型',record=>types[record.type]],['摘要',record=>summary(record).join(' / ')],
     ['发起人',record=>record.applicant],['发起时间',record=>record.started],['当前审批人',record=>record.reviewer||''],
     ['完成时间',record=>record.finished||''],['状态',record=>statuses[record.status]]];
+  if(visibleRecords.some(record=>record.type==='special')){
+    columns.push(['订单笔数',record=>record.type==='special'?record.orders.length:''],
+      ['订单合计金额',record=>record.type==='special'?money(total(record,'amount')):''],
+      ...Array.from({length:20},(_,index)=>[
+        '订单号 '+(index+1),record=>record.type==='special'?(record.orders[index]?.id||''):'',
+      ]));
+  }
   const rows=[columns.map(([label])=>label),...visibleRecords.map(record=>columns.map(([,read])=>read(record)))];
   const csv=rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8;'}));
