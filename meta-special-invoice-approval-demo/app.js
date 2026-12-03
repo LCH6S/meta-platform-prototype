@@ -22,20 +22,20 @@ const records = [
   {id:'9818261202000001356',type:'special',status:'pending',orders:[orderSamples[0],orderSamples[1]],
     applicant:'李晓',org:store.name,started:'2026-12-02 10:18:36',reviewer:'陈敏',reviewOrg:'澄禾零售',
     buyer:{...buyer,bank:'招商银行上海分行',account:'6225 **** **** 0132',address:'上海市徐汇区虹桥路 1 号'},
-    reason:'客户对公采购，申请将两笔订单合并开具专票。',remark:'企业采购报销',
+    content:'商品明细',reason:'客户对公采购，申请将两笔订单合并开具专票。',remark:'企业采购报销',
     attachments:[
       {src:'assets/transfer-sample-1.png',title:'转账凭证 1'},
       {src:'assets/transfer-sample-2.png',title:'转账凭证 2'},
     ]},
   {id:'9818261202000001322',type:'special',status:'passed',orders:[orderSamples[2]],
     applicant:'李晓',org:store.name,started:'2026-12-02 09:36:18',handledBy:'陈敏',reviewOrg:'澄禾零售',finished:'2026-12-02 09:54:08',
-    buyer,reason:'客户对公采购，申请开具专票。'},
+    buyer,content:'商品明细',reason:'客户对公采购，申请开具专票。'},
   {id:'981710178105450496',type:'special',status:'passed',orders:[orderSamples[3]],
     applicant:'周悦',org:store.name,started:'2026-11-30 16:05:45',handledBy:'陈敏',reviewOrg:'澄禾零售',finished:'2026-11-30 16:16:00',
-    buyer,reason:'企业采购开具专票。'},
+    buyer,content:'商品明细',reason:'企业采购开具专票。'},
   {id:'9818261130000001168',type:'special',status:'rejected',orders:[orderSamples[3],orderSamples[4]],
     applicant:'周悦',org:store.name,started:'2026-11-30 15:11:04',handledBy:'陈敏',reviewOrg:'澄禾零售',finished:'2026-11-30 15:32:42',
-    buyer,reason:'客户申请合并开具专票。',opinion:'请补充对公转账凭证。'},
+    buyer,content:'商品明细',reason:'客户申请合并开具专票。',opinion:'请补充对公转账凭证。'},
   {id:'9818261130000001118',type:'refund',status:'passed',orders:[orderSamples[4]],
     applicant:'林舟',org:store.name,started:'2026-11-30 13:19:45',handledBy:'陈敏',reviewOrg:'澄禾零售',finished:'2026-11-30 13:25:45',
     payment:'微信支付',refund:56000,reason:'顾客退货退款。'},
@@ -281,7 +281,37 @@ function stepPreview(direction) {
   renderPreviewImage();
 }
 
+function exportSpecialApplications(records) {
+  const columns=[
+    ['审批编号',r=>r.id,23], ['审批类型',r=>types[r.type],13], ['审批状态',r=>r.status==='passed'?'审批通过':statuses[r.status],13],
+    ['发起时间',r=>r.started,21], ['完成时间',r=>r.finished,21], ['发起人',r=>r.applicant,10],
+    ['发起人组织类型',()=> '门店',17], ['发起人组织名称',r=>r.org,17],
+    ['当前审批人',r=>r.reviewer,13], ['历史处理人',r=>r.handledBy,13], ['处理记录',r=>r.opinion,24],
+    ['门店名',r=>r.orders[0].store.name,16], ['门店号',r=>r.orders[0].store.code,12],
+    ['订单笔数',r=>r.orders.length,12], ['订单合计金额',r=>total(r,'amount')/100,16], ['预计开票金额',r=>total(r,'available')/100,16],
+    ['购方名称',r=>r.buyer.name,26], ['购方税号',r=>r.buyer.taxId,22], ['开户银行',r=>r.buyer.bank,19],
+    ['银行账号',r=>r.buyer.account,22], ['地址',r=>r.buyer.address,24], ['电话',r=>r.buyer.phone,16],
+    ['开票内容',r=>r.content,16], ['申请原因',r=>r.reason,38],
+  ];
+  for(let i=0;i<20;i++){
+    columns.push(['订单号-'+(i+1),r=>r.orders[i]?.id,22], ['下单时间-'+(i+1),r=>r.orders[i]?.time,21]);
+  }
+  const rows=[columns.map(([label])=>label),...records.map(record=>columns.map(([,read])=>read(record)??''))];
+  const workbook=XLSX.utils.book_new();
+  const sheet=XLSX.utils.aoa_to_sheet(rows);
+  sheet['!cols']=columns.map(([, , width])=>({wch:width}));
+  for(let i=2;i<=rows.length;i++){
+    for(const col of ['O','P'])sheet[col+i].z='0.00';
+  }
+  XLSX.utils.book_append_sheet(workbook,sheet,'Sheet0');
+  XLSX.writeFile(workbook,'专票申请数据导出.xlsx');
+}
+
 function exportRecords() {
+  if(visibleRecords.length && visibleRecords.every(record=>record.type==='special')){
+    exportSpecialApplications(visibleRecords);
+    return;
+  }
   const columns=[['审批编号',record=>record.id],['审批类型',record=>types[record.type]],['摘要',record=>summary(record).join(' / ')],
     ['发起人',record=>record.applicant],['发起时间',record=>record.started],['当前审批人',record=>record.reviewer||''],
     ['完成时间',record=>record.finished||''],['状态',record=>statuses[record.status]]];
